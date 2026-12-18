@@ -81,6 +81,7 @@ export async function view(id: string, hash: string) {
 }
 export async function ai(id: string, body: FormData) {
   const headers: Record<string, string> = {};
+  if (id === "demo" && body.has("file")) headers["x-lens-demo"] = "invoice";
   if (remote(id))
     headers.authorization =
       "Bearer " + (await cloud!.auth.getSession()).data.session?.access_token;

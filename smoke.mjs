@@ -95,6 +95,17 @@ try {
     .first()
     .setInputFiles("public/factura-demo.pdf");
   await page.waitForSelector("iframe");
+  page.once("dialog", dialog => dialog.accept());
+  await page.route("**/api/ai", async route => {
+    const headers = route.request().headers();
+    assert.equal(headers["x-lens-demo"], "invoice");
+    assert.equal(headers.authorization, undefined);
+    await route.fulfill({json:{supplier:"Proveedor de prueba", number:"AI-001", lines:[{name:"Monitor", count:"2", price:"100"}]}});
+  });
+  await click("Extraer con IA");
+  await page.locator('input[value="Monitor"]').waitFor();
+  await page.getByLabel("Número de factura").fill("AI-002");
+  await page.unroute("**/api/ai");
   await click("Guardar borrador");
   await page.getByText(/Borrador guardado/).waitFor();
   await page.locator(".top select").selectOption("local");

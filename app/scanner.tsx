@@ -60,7 +60,7 @@ export function Scanner({
   }, [f.hash, id]);
   const update = (v: Partial<Invoice>) => set({ ...f, ...v });
   async function select(file?: File) {
-    if (!file) return;
+    if (!file || busy) return;
     try {
       wait(true);
       err("");
@@ -143,6 +143,7 @@ export function Scanner({
           Descargar factura PDF
         </a>
         <Button
+          disabled={busy}
           onClick={() => {
             set(sample());
             err("");
@@ -211,6 +212,7 @@ export function Scanner({
                 Subir archivo
                 <input
                   className="sr-only"
+                  disabled={busy}
                   type="file"
                   accept="application/pdf,image/png,image/jpeg,image/webp"
                   onChange={(e) => select(e.target.files?.[0])}
@@ -221,6 +223,7 @@ export function Scanner({
                 Cámara
                 <input
                   className="sr-only"
+                  disabled={busy}
                   type="file"
                   accept="image/*"
                   capture="environment"
@@ -276,8 +279,9 @@ export function Scanner({
           {busy && <p className="animate-pulse">Procesando documento…</p>}
           {error && <p role="alert">{error}</p>}
           <p>
-            El ejemplo contiene datos precargados. Para extraer tu archivo
-            necesitas configurar OpenAI. En PDF usa la navegación del visor.
+            Pulsa Extraer con IA para enviar el archivo a OpenAI y completar la
+            revisión. Si la IA no está disponible, puedes escribir los datos o
+            cargar la factura de ejemplo.
           </p>
         </section>
         <section className="panel">

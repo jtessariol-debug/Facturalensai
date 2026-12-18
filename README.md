@@ -10,7 +10,7 @@ En Windows ejecuta **iniciar.cmd** y abre [FacturaLens](http://127.0.0.1:3001). 
 2. En Escanear factura pulsa **Cargar factura de ejemplo**. La información está precargada y funciona sin claves. Las cinco líneas de ElectroCaribe suman 41 unidades y RD$921,000. El impuesto ilustrativo de RD$165,780 lleva el total a RD$1,086,780.
 3. Verifica proveedor y totales. Vincula las cinco sugerencias NH-001 a NH-005 con Aceptar SKU exactos de la demo y pulsa Confirmar compra. El costo promedio y las existencias se actualizan juntos. Repetir el ejemplo bloquea el documento duplicado. Para una compra manual indica subtotal y total explícitos, cantidades enteras y SKU único por referencia nueva.
 4. Abre Existencias y Movimientos. En Punto de venta elige el televisor NH-001, una serie disponible FAC001 y el cliente. Confirma y abre el recibo imprimible. Consulta Rentabilidad y Predicción de demanda.
-5. Para practicar con un archivo usa [el PDF simulado](public/factura-demo.pdf). Es el mismo número de factura. Cargar un PDF no implica extracción automática sin credenciales. Guarda el borrador antes de navegar a otra vista. Facturas conserva los borradores guardados.
+5. Para practicar con un archivo usa [el PDF simulado](public/factura-demo.pdf). Es el mismo número de factura. Cargar un PDF no implica extracción automática hasta pulsar Extraer con IA y autorizar el envío. Guarda el borrador antes de navegar a otra vista. Facturas conserva los borradores guardados.
 6. Investigación imprime el documento en A4. Presentación usa las flechas izquierda y derecha y un temporizador por sección. La exposición dura cinco minutos. La operación se abre en otra pestaña. Recarga la pestaña original para sincronizar cambios.
 
 ## NovaHogar · Tecnología y confort para tu hogar
@@ -69,9 +69,17 @@ Copia .env.example a .env.local, completa únicamente las variables necesarias y
 | OPENAI_EMBEDDING_MODEL | Modelo opcional de similitud semántica para catálogos autenticados |
 | LENS_LOCAL_AI | true únicamente en desarrollo privado de bucle local. Mantén false en producción |
 
+### Demo universitaria
+
+Comparte la raíz del sitio o /escanear?novahogar. La demo guarda las compras y los archivos en IndexedDB del navegador. No necesita Supabase. El botón Extraer con IA envía solo el documento al servidor y a OpenAI con store desactivado. Revisa y corrige los campos antes de confirmar la compra. Sin clave o sin cuota usa Cargar factura de ejemplo.
+
+Se admite un PDF, JPG, PNG o WebP de hasta 4 MB. Se permiten cuatro intentos por minuto por IP en Vercel (compartidos fuera de Vercel) y 30 intentos totales en 24 horas desde el primero. LENS_DEMO_DAILY_LIMIT cambia este último límite y 0 desactiva la extracción pública. Cada intento admite una llamada sin reintentos y hasta 4096 tokens de salida. El coste de entrada varía con el documento.
+
+Para compartir límites entre instancias en Vercel configura UPSTASH_REDIS_REST_URL y UPSTASH_REDIS_REST_TOKEN como secretos del servidor en una base de cuotas independiente. Solo se guardan contadores con caducidad y claves con hash de IP. Si falla Redis se bloquea la extracción. Sin ambas variables los contadores residen en memoria por proceso y se reinician al reiniciarlo. Usa una clave de proyecto dedicada a la demo y supervisa su consumo. Tras cambiar variables vuelve a desplegar.
+
 En Supabase nuevo ejecuta supabase/migrations/001_erp.sql y después 002_storage.sql y 003_novahogar.sql. Habilita autenticación por correo y configura las URL de retorno. Usa Más herramientas → Usuarios para registrarte o entrar. El espacio conectado comienza vacío. El bucket lens-private usa una carpeta por usuario y enlaces de cinco minutos. Prueba con dos cuentas antes de incorporar información comercial.
 
-Para IA local activa LENS_LOCAL_AI=true y configura la clave en el servidor limitado a 127.0.0.1. En Vercel la IA exige sesión de Supabase. Pulsa Extraer con IA para enviar el documento autorizado. Las líneas ausentes se deben revisar manualmente. El modelo no modifica existencias. Se intenta SKU, código, nombre o alias, tokens y después la sugerencia semántica opcional, con hasta 200 productos y 100 líneas. Una sugerencia requiere confirmación. La similitud no es una probabilidad de acierto. El asistente utiliza reglas locales por defecto. Con OpenAI interpreta un resumen de métricas sin ejecutar acciones. Los resultados generativos pueden contener errores. El límite de seis solicitudes por minuto es por cuenta e instancia de servidor.
+Para IA local activa LENS_LOCAL_AI=true y configura la clave en el servidor limitado a 127.0.0.1. La extracción de NovaHogar funciona sin sesión con OPENAI_API_KEY en el servidor y usa siempre gpt-4.1-mini. El asesor remoto sigue reservado a cuentas o desarrollo local. Pulsa Extraer con IA para enviar el documento autorizado. Las líneas ausentes se deben revisar manualmente. El modelo no modifica existencias. Se intenta SKU, código, nombre o alias, tokens y después la sugerencia semántica opcional, con hasta 200 productos y 100 líneas. Una sugerencia requiere confirmación. La similitud no es una probabilidad de acierto. El asistente utiliza reglas locales por defecto. Con OpenAI interpreta un resumen de métricas sin ejecutar acciones. Los resultados generativos pueden contener errores. Para cuentas se permiten seis solicitudes por minuto e instancia.
 
 ## Supuestos y medición
 

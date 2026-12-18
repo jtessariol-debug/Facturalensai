@@ -385,9 +385,11 @@ export default function ERP() {
     read();
     window.onpopstate = read;
     theme(localStorage.lensTheme === "dark");
-    const key = location.search.includes("novahogar")
-      ? "demo"
-      : localStorage.lens || "demo";
+    const key =
+      location.pathname === "/" ||
+      new URLSearchParams(location.search).has("novahogar")
+        ? "demo"
+        : localStorage.lens || "demo";
     if (remote(key) && cloud)
       cloud.auth
         .getSession()
@@ -2060,6 +2062,7 @@ export default function ERP() {
           {page === 3 && pos}
           {page === 6 && (
             <Scanner
+              key={id}
               d={d}
               id={id}
               original={draft}
