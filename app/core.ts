@@ -148,6 +148,64 @@ export const empty = (name: string): State => ({
 export function check(ok: unknown, msg: string): asserts ok {
   if (!ok) throw Error(msg);
 }
+type InvoiceLine = ReturnType<typeof line>;
+
+export function exactSku(d: State, sku: string) {
+  const key = sku.trim().toUpperCase();
+  if (!key) return "";
+  const matches = d.products.filter((p) => p.sku.trim().toUpperCase() === key);
+  return matches.length === 1 ? matches[0].sku : "";
+}
+
+export function linkInvoice(
+  d: State,
+  f: Invoice,
+  includeBarcode = false,
+): Invoice {
+  return {
+    ...f,
+    lines: f.lines.map((l) => {
+      if (l.link === "NEW" || d.products.some((p) => p.sku === l.link))
+        return l;
+      const codes =
+        includeBarcode && l.barcode.trim()
+          ? d.products.filter((p) => p.barcode === l.barcode.trim())
+          : [];
+      return {
+        ...l,
+        link: exactSku(d, l.sku) || (codes.length === 1 ? codes[0].sku : ""),
+      };
+    }),
+  };
+}
+
+export function linkIssue(d: State, f: Invoice, l: InvoiceLine) {
+  if (l.link !== "NEW")
+    return d.products.some((p) => p.sku === l.link)
+      ? ""
+      : "Pendiente de vinculación";
+  const sku = norm(l.sku),
+    code = l.barcode.trim();
+  if (!sku || l.sku.trim().toUpperCase() === "NEW")
+    return "Indica un SKU válido";
+  if (
+    d.products.some((p) => norm(p.sku) === sku || (code && p.barcode === code))
+  )
+    return "El SKU o código ya existe. Vincula el producto del inventario.";
+  if (
+    f.lines.some(
+      (r) =>
+        r !== l &&
+        r.link === "NEW" &&
+        (norm(r.sku) === sku || (code && r.barcode.trim() === code)),
+    )
+  )
+    return "Producto nuevo repetido. Unifica las cantidades en una línea.";
+  if (!l.sale.trim() || !valid.safeParse(+l.sale).success)
+    return "Indica el precio de venta";
+  return "";
+}
+
 export function match(d: State, l: ReturnType<typeof line>, supplier: string) {
   const exact =
     d.products.find((p) => l.sku && norm(p.sku) === norm(l.sku)) ||
@@ -248,6 +306,10 @@ export function purchase(d: State, f: Invoice, wh: string, user: string) {
       ),
     "Verifica subtotal, impuestos y total",
   );
+  f.lines.forEach((l, i) => {
+    const issue = linkIssue(d, f, l);
+    check(!issue, "Artículo " + (i + 1) + " · " + issue);
+  });
   const items = f.lines.map((l) => {
     const n = +l.count,
       net = round(n * +l.price - Number(l.discount));
@@ -261,20 +323,8 @@ export function purchase(d: State, f: Invoice, wh: string, user: string) {
     );
     let p = d.products.find((x) => x.sku === l.link);
     if (l.link === "NEW") {
-      check(
-        l.sku !== "NEW" &&
-          l.sku.trim() &&
-          l.sale &&
-          valid.safeParse(+l.sale).success &&
-          !d.products.some(
-            (x) =>
-              norm(x.sku) === norm(l.sku) ||
-              (l.barcode && x.barcode === l.barcode),
-          ),
-        "Revisa SKU, código y precio de venta del nuevo producto",
-      );
       p = item(l.sku.trim(), l.name, +l.sale);
-      p.barcode = l.barcode;
+      p.barcode = l.barcode.trim();
       p.extra.Serie = l.track ? "Sí" : "No";
       p.extra.Marca = l.brand;
       p.extra.Modelo = l.model;

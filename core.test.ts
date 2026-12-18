@@ -1,6 +1,9 @@
 import { test, expect } from "vitest";
 import {
   seed,
+  linkInvoice,
+  linkIssue,
+  match,
   transaction,
   purchase,
   sell,
@@ -12,14 +15,26 @@ import {
 } from "./app/core";
 test("factura, existencias, venta, rentabilidad e idempotencia", () => {
   const d = seed(),
-    f = sample();
-  f.lines.forEach((l) => (l.link = l.sku));
+    f = linkInvoice(d, sample());
   expect(math(f).total).toBe(1086780);
   const apply = (s: typeof d) =>
     transaction(s, "demo", "Compra", (a) =>
       purchase(a, f, "Sucursal Santo Domingo", "demo"),
     );
   const next = apply(d);
+  expect(next.products.length).toBe(d.products.length);
+  expect(next.moves.length - d.moves.length).toBe(5);
+  for (const l of f.lines) {
+    expect(l.link).toBe(l.sku);
+    const stock = (s: typeof d) =>
+      qty(s.products.find((p) => p.sku === l.sku)!);
+    expect(stock(next) - stock(d)).toBe(+l.count);
+    expect(
+      next.moves.filter(
+        (m) => m.ref === f.number && m.sku === l.sku && m.type === "Compra",
+      ),
+    ).toHaveLength(1);
+  }
   expect(
     next.products.reduce((s, p, i) => s + qty(p) - qty(d.products[i]), 0),
   ).toBe(41);
@@ -88,4 +103,33 @@ test("promedio móvil y crédito", () => {
   expect(p.cost).toBeCloseTo((n * prior + 5000) / (n + 10));
   expect(metrics(d).stats["Por pagar"]).toBe(previous["Por pagar"] + 5000);
   expect(metrics(d).stats["Beneficio bruto"]).toBe(previous["Beneficio bruto"]);
+});
+
+test("sugerencias, códigos únicos y alta desde la revisión", () => {
+  const d = seed(),
+    f = sample();
+  const row = f.lines[0];
+  row.sku = "";
+  row.barcode = "TEST-CODE";
+  d.products[0].barcode = row.barcode;
+  expect(linkInvoice(d, f).lines[0].link).toBe("");
+  expect(match(d, row, f.supplier)).toBe("NH-001");
+  expect(linkInvoice(d, f, true).lines[0].link).toBe("NH-001");
+  row.link = "NEW";
+  row.sku = "TEST-100";
+  row.name = "Lámpara de prueba";
+  expect(linkIssue(d, f, row)).toMatch(/existe/);
+  row.barcode = "";
+  expect(linkIssue(d, f, row)).toMatch(/precio/);
+  row.sale = "60000";
+  const reviewed = linkInvoice(d, f, true);
+  expect(reviewed.lines[0].link).toBe("NEW");
+  const next = transaction(d, "demo", "Compra", (s) =>
+    purchase(s, reviewed, s.warehouses[0], "demo"),
+  );
+  expect(next.products).toHaveLength(d.products.length + 1);
+  expect(qty(next.products.find((p) => p.sku === row.sku)!)).toBe(+row.count);
+  expect(() => purchase(next, reviewed, next.warehouses[0], "demo")).toThrow(
+    /duplicada/,
+  );
 });

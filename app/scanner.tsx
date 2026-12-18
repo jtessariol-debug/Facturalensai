@@ -15,6 +15,9 @@ import {
   blank,
   sample,
   match,
+  exactSku,
+  linkInvoice,
+  linkIssue,
   math,
   line,
   fmt,
@@ -36,7 +39,7 @@ export function Scanner({
   finish: (f: Invoice) => void;
   save: (f: Invoice) => void;
 }) {
-  const [f, set] = useState(original),
+  const [f, set] = useState(() => linkInvoice(d, original)),
     [url, src] = useState(""),
     [busy, wait] = useState(false),
     [zoom, z] = useState(1),
@@ -108,11 +111,13 @@ export function Scanner({
       const body = new FormData();
       body.append("file", await (await fetch(url)).blob(), "factura");
       const r = await ai(id, body);
-      set({
-        ...f,
-        ...r,
-        lines: r.lines.map((l: object) => ({ ...line(), ...l })),
-      });
+      set(
+        linkInvoice(d, {
+          ...f,
+          ...r,
+          lines: r.lines.map((l: object) => ({ ...line(), ...l })),
+        }),
+      );
     } catch (e) {
       err((e as Error).message);
     } finally {
@@ -136,6 +141,8 @@ export function Scanner({
     total: "Total",
   };
   const example = sample();
+  const issues = f.lines.map((l) => linkIssue(d, f, l));
+  const pending = issues.flatMap((message, i) => (message ? [i + 1] : []));
   return (
     <>
       <div className="bar">
@@ -145,27 +152,19 @@ export function Scanner({
         <Button
           disabled={busy}
           onClick={() => {
-            set(sample());
+            set(linkInvoice(d, sample()));
             err("");
           }}
         >
           <FileText />
           Cargar factura de ejemplo
         </Button>
-        {f.number === example.number && id === "demo" && (
-          <button
-            onClick={() =>
-              update({
-                lines: f.lines.map((l) => ({
-                  ...l,
-                  link: d.products.find((p) => p.sku === l.sku)?.sku || l.link,
-                })),
-              })
-            }
-          >
-            Aceptar SKU exactos de la demo
-          </button>
-        )}
+        <button
+          disabled={busy || !f.lines.length}
+          onClick={() => set(linkInvoice(d, f, true))}
+        >
+          Aceptar todas las coincidencias exactas
+        </button>
         <button onClick={() => set(blank())}>Entrada manual</button>
         <span className="tag">Borrador · sin registrar</span>
       </div>
@@ -304,15 +303,48 @@ export function Scanner({
             ))}
           </div>
           {f.lines.map((l, i) => {
-            const suggest = match(d, l, f.supplier) || l.semantic,
+            const suggest =
+                !l.link &&
+                (match(d, l, f.supplier) ||
+                  d.products.find((p) => p.sku === l.semantic)?.sku),
               change = (v: Partial<typeof l>) =>
                 update({
-                  lines: f.lines.map((r, j) => (i === j ? { ...r, ...v } : r)),
+                  lines: f.lines.map((r, j) =>
+                    i === j
+                      ? {
+                          ...r,
+                          ...v,
+                          ...(v.sku !== undefined
+                            ? {
+                                link:
+                                  exactSku(d, v.sku) ||
+                                  (r.link === "NEW" ? "NEW" : ""),
+                              }
+                            : {}),
+                        }
+                      : r,
+                  ),
                 });
             return (
-              <fieldset key={i}>
+              <fieldset
+                key={i}
+                style={
+                  issues[i]
+                    ? {
+                        borderColor: "#d97706",
+                        background: "rgba(245,158,11,.07)",
+                      }
+                    : undefined
+                }
+              >
                 <header>
-                  <b>Artículo {i + 1}</b>
+                  <b>
+                    Artículo {i + 1} ·{" "}
+                    {issues[i] ||
+                      (l.link === "NEW"
+                        ? "Se creará al confirmar"
+                        : "Vinculado a " + l.link)}
+                  </b>
                   <button
                     title="Quitar línea"
                     onClick={() =>
@@ -376,6 +408,11 @@ export function Scanner({
                   Las unidades controladas sin serie quedan bloqueadas para
                   venta.
                 </p>
+                {!l.link && !exactSku(d, l.sku) && (
+                  <button onClick={() => change({ link: "NEW" })}>
+                    Crear producto nuevo
+                  </button>
+                )}
                 {suggest && !l.link && (
                   <button
                     className="link"
@@ -423,7 +460,15 @@ export function Scanner({
           </label>
           <div className="bar">
             <button onClick={() => save(f)}>Guardar borrador</button>
-            <Button disabled={dup || busy} onClick={() => finish(f)}>
+            {pending.length > 0 && (
+              <p role="status">
+                Revisa los artículos pendientes · {pending.join(", ")}
+              </p>
+            )}
+            <Button
+              disabled={dup || busy || !!pending.length || !f.lines.length}
+              onClick={() => finish(f)}
+            >
               Confirmar compra
             </Button>
           </div>

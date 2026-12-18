@@ -28,7 +28,12 @@ try {
   await click("Escanear factura");
   await click("Cargar factura de ejemplo");
   for (const sku of ["NH-001", "NH-002", "NH-003", "NH-004", "NH-005"])
-    await click("Vincular sugerencia · " + sku);
+    assert.equal(await page.locator("fieldset select").nth(Number(sku.slice(-1))-1).inputValue(), sku);
+  const firstProduct = page.locator("fieldset select").first();
+  await firstProduct.selectOption("");
+  assert.ok(await page.getByRole("button",{name:"Confirmar compra"}).isDisabled());
+  await click("Aceptar todas las coincidencias exactas");
+  assert.equal(await firstProduct.inputValue(),"NH-001");
   await click("Confirmar compra");
   await page.getByText("FAC-DEMO-2026-001", { exact: true }).waitFor();
   await page.reload();
