@@ -1,0 +1,46 @@
+{
+  "name": "facturalens",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@radix-ui/react-slot": "1",
+    "@supabase/supabase-js": "2",
+    "@tailwindcss/postcss": "4",
+    "@tanstack/react-table": "^8.21.3",
+    "class-variance-authority": "0.7",
+    "decimal.js": "^10.6.0",
+    "framer-motion": "12",
+    "geist": "1",
+    "idb": "^8.0.4",
+    "lucide-react": "0.562",
+    "next": "16",
+    "openai": "6",
+    "papaparse": "5",
+    "react": "19",
+    "react-dom": "19",
+    "react-hook-form": "7",
+    "react-is": "^19.3.1",
+    "recharts": "3",
+    "tailwindcss": "4",
+    "zod": "4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "22",
+    "@types/papaparse": "5",
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "playwright-core": "1",
+    "prettier": "3",
+    "typescript": "5",
+    "vitest": "4"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

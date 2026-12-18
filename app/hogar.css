@@ -1,0 +1,119 @@
+.brand small {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  text-align: left;
+  margin-top: 1px;
+}
+.business {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 11px;
+  margin: 0 0 4px;
+}
+.business small {
+  font-size: 11px;
+  margin-top: 2px;
+}
+.business select {
+  width: 100%;
+  margin-top: 9px;
+  font-size: 12px;
+  padding: 6px;
+}
+summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 550;
+  font-size: 13px;
+}
+nav summary {
+  padding: 16px 10px;
+}
+.tour {
+  background: var(--tint);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.tour .bar {
+  margin-top: 12px;
+}
+.tiles img {
+  width: 100%;
+  height: 105px;
+  object-fit: contain;
+  background: #f1f5fa;
+  border-radius: 10px;
+}
+.tiles button {
+  height: 100%;
+  justify-content: flex-start;
+}
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+}
+.tiles small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.split:has(.tiles) {
+  grid-template-columns: 1.55fr 1fr;
+}
+.split:has(.tiles) > section:last-child {
+  position: sticky;
+  top: 10px;
+  max-height: 97vh;
+  overflow: auto;
+}
+body .hero h2 {
+  line-height: 1.25;
+}
+.receipt {
+  overflow-wrap: anywhere;
+}
+.row b {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+nav button {
+  font-size: 12.8px;
+}
+aside > button:last-child {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+a.btn {
+  color: var(--blue);
+}
+@media (min-width: 960px) {
+  .small .business,
+  .small nav details {
+    display: none;
+  }
+}
+@media (max-width: 959px) {
+  .split:has(.tiles) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split:has(.tiles) > section:first-child .tiles {
+    max-height: 45vh;
+    overflow: auto;
+  }
+  .split:has(.tiles) > section:last-child {
+    position: static;
+    max-height: none;
+  }
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  }
+}
+@media print {
+  .tour,
+  .business {
+    display: none;
+  }
+  .receipt {
+    overflow: visible !important;
+  }
+}

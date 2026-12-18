@@ -1,0 +1,86 @@
+form button.primary {
+  margin-top: 16px;
+}
+.academic section {
+  margin: 16px auto;
+  max-width: 890px;
+  padding: 6%;
+}
+.academic p {
+  font-size: 16px;
+  line-height: 1.8;
+  margin: 14px 0;
+}
+.academic h2 {
+  margin-top: 28px;
+  font-size: 22px;
+}
+.slide {
+  min-height: 46vh;
+  padding: 7%;
+}
+.slide h1 {
+  font-size: clamp(26px, 4vw, 64px);
+}
+.slide h2 {
+  font-size: clamp(18px, 2vw, 34px);
+  font-weight: 450;
+}
+.row {
+  overflow-wrap: anywhere;
+}
+.btn:focus-within {
+  outline: 2px solid var(--blue);
+}
+@media print {
+  main:has(.academic) > :not(.academic) {
+    display: none;
+  }
+  .academic section {
+    break-after: page;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+    padding: 8mm;
+  }
+  .academic section:last-child {
+    break-after: auto;
+  }
+  .academic h2 {
+    font-size: 15pt;
+    margin-top: 14pt;
+  }
+  .academic p {
+    font-size: 11pt;
+    line-height: 1.45;
+    margin: 8pt 0;
+  }
+  .shell {
+    --ink: black;
+    --card: white;
+    --muted: #333;
+    --bg: white;
+  }
+  main {
+    padding: 0;
+  }
+  @page {
+    size: A4;
+    margin: 13mm;
+  }
+}
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn .sr-only {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
